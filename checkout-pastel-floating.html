@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — Blossom</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #fdf0f4;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: #4a3f4a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem 4rem;
+    }
+
+    /* Brand */
+    .brand {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+    .brand h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      font-weight: 400;
+      color: #b87c8c;
+      letter-spacing: 0.05em;
+    }
+    .brand p {
+      font-size: 11px;
+      color: #c9a8b4;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    /* Floating card */
+    .checkout-card {
+      width: 100%;
+      max-width: 560px;
+      background: #fff;
+      border-radius: 24px;
+      box-shadow: 0 8px 40px rgba(184,124,140,0.13), 0 2px 8px rgba(184,124,140,0.07);
+      overflow: hidden;
+    }
+
+    /* Progress bar header */
+    .progress-header {
+      background: #fff5f7;
+      padding: 1.5rem 2rem 0;
+      border-bottom: 1px solid #faedf1;
+    }
+    .steps-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      position: relative;
+    }
+    .steps-row::before {
+      content: '';
+      position: absolute;
+      top: 13px;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: #f0dde4;
+      z-index: 0;
+    }
+    .progress-fill {
+      position: absolute;
+      top: 13px;
+      left: 10%;
+      height: 2px;
+      background: #d4849a;
+      z-index: 1;
+      transition: width 0.4s ease;
+    }
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      z-index: 2;
+      flex: 1;
+    }
+    .step-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f0dde4;
+      color: #c9a8b4;
+      font-size: 11px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #f0dde4;
+      transition: all 0.3s;
+    }
+    .step-item.done .step-dot {
+      background: #d4849a;
+      border-color: #d4849a;
+      color: #fff;
+    }
+    .step-item.active .step-dot {
+      background: #fff;
+      border-color: #d4849a;
+      color: #d4849a;
+      font-weight: 600;
+    }
+    .step-label {
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #c9a8b4;
+      white-space: nowrap;
+    }
+    .step-item.active .step-label,
+    .step-item.done .step-label {
+      color: #b87c8c;
+      font-weight: 500;
+    }
+
+    /* Tabs / section nav */
+    .section-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      background: #fff5f7;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #c9a8b4;
+      border: none;
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+      letter-spacing: 0.03em;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .tab-btn.active {
+      color: #b87c8c;
+      border-bottom-color: #d4849a;
+    }
+
+    /* Body */
+    .card-body-inner {
+      padding: 2rem;
+    }
+
+    /* Panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .panel-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: #b87c8c;
+      margin-bottom: 0.25rem;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: #c9a8b4;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Form */
+    .lbl {
+      font-size: 11px;
+      color: #b9a0aa;
+      margin-bottom: 4px;
+      display: block;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .req { color: #d4849a; }
+    .fc {
+      width: 100%;
+      border: 1px solid #f0dde4;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 13px;
+      background: #fffafc;
+      color: #4a3f4a;
+      outline: none;
+      font-family: 'DM Sans', sans-serif;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .fc::placeholder { color: #d4b8c2; }
+    .fc:focus {
+      border-color: #d4849a;
+      box-shadow: 0 0 0 3px rgba(212,132,154,0.12);
+      background: #fff;
+    }
+    .fc-sel {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23d4849a'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .mb14 { margin-bottom: 14px; }
+
+    /* Order summary */
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px solid #faedf1;
+    }
+    .order-item:last-child { border-bottom: none; }
+    .order-line { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; }
+    .order-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 500;
+      border-top: 1.5px solid #f0dde4;
+      padding-top: 12px;
+      margin-top: 8px;
+      color: #b87c8c;
+    }
+    .coupon-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #fdf0f3;
+      border: 1px dashed #e8b0bd;
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 12px;
+      color: #b87c8c;
+    }
+
+    /* Payment */
+    .pay-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border: 1px solid #f0dde4;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-bottom: 9px;
+      font-size: 13px;
+      background: #fffafc;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .pay-option.selected {
+      border-color: #d4849a;
+      background: #fff5f7;
+    }
+    .card-logo {
+      font-size: 10px;
+      font-weight: 500;
+      border: 1px solid #f0dde4;
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #b9a0aa;
+      background: #fff;
+    }
+    #card-fields { padding: 4px 0 10px; }
+
+    input[type="checkbox"], input[type="radio"] { accent-color: #d4849a; }
+
+    /* Navigation buttons */
+    .nav-btns {
+      display: flex;
+      gap: 10px;
+      margin-top: 1.75rem;
+    }
+    .btn-back {
+      flex: 1;
+      background: transparent;
+      color: #b87c8c;
+      border: 1.5px solid #f0dde4;
+      border-radius: 50px;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: background 0.15s;
+    }
+    .btn-back:hover { background: #fff5f7; }
+    .btn-next {
+      flex: 2;
+      background: #d4849a;
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: opacity 0.15s, transform 0.1s;
+      letter-spacing: 0.04em;
+    }
+    .btn-next:hover { opacity: 0.9; }
+    .btn-next:active { transform: scale(0.99); }
+    .btn-next.full { flex: 1; }
+
+    .helper-link { font-size: 12px; color: #d4849a; text-decoration: none; }
+    .helper-link:hover { text-decoration: underline; }
+    .secure-note { text-align: center; font-size: 11px; color: #c9a8b4; margin-top: 10px; }
+    .divider { border: none; border-top: 1px solid #faedf1; margin: 1rem 0; }
+
+    @media (max-width: 480px) {
+      .g2, .g3 { grid-template-columns: 1fr; }
+      .card-body-inner { padding: 1.5rem; }
+      .progress-header, .section-tabs { padding-left: 1.25rem; padding-right: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="brand">
+    <h1>&#10022; Blossom</h1>
+    <p>Secure Checkout</p>
+  </div>
+
+  <div class="checkout-card">
+
+    <!-- Progress Header -->
+    <div class="progress-header">
+      <div class="steps-row">
+        <div class="progress-fill" id="progress-fill" style="width: 40%;"></div>
+        <div class="step-item done" id="si-1">
+          <div class="step-dot">&#10003;</div>
+          <span class="step-label">Cart</span>
+        </div>
+        <div class="step-item active" id="si-2">
+          <div class="step-dot">2</div>
+          <span class="step-label">Contact</span>
+        </div>
+        <div class="step-item" id="si-3">
+          <div class="step-dot">3</div>
+          <span class="step-label">Shipping</span>
+        </div>
+        <div class="step-item" id="si-4">
+          <div class="step-dot">4</div>
+          <span class="step-label">Payment</span>
+        </div>
+        <div class="step-item" id="si-5">
+          <div class="step-dot">5</div>
+          <span class="step-label">Review</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab nav -->
+    <div class="section-tabs">
+      <button class="tab-btn active" onclick="goTo(1)">Contact</button>
+      <button class="tab-btn" onclick="goTo(2)">Shipping</button>
+      <button class="tab-btn" onclick="goTo(3)">Payment</button>
+      <button class="tab-btn" onclick="goTo(4)">Review</button>
+    </div>
+
+    <div class="card-body-inner">
+
+      <!-- Panel 1: Contact -->
+      <div class="panel active" id="panel-1">
+        <p class="panel-title">Contact information</p>
+        <p class="panel-sub">Returning customer? <a href="#" class="helper-link">Click here to login</a></p>
+
+        <div class="g2 mb14">
+          <div><label class="lbl">First name <span class="req">*</span></label><input class="fc" type="text" placeholder="Rose"></div>
+          <div><label class="lbl">Last name <span class="req">*</span></label><input class="fc" type="text" placeholder="Miller"></div>
+        </div>
+        <div class="mb14"><label class="lbl">Company name (optional)</label><input class="fc" type="text"></div>
+        <div class="mb14"><label class="lbl">Email address <span class="req">*</span></label><input class="fc" type="email" placeholder="rose@example.com"></div>
+        <div class="mb14"><label class="lbl">Phone <span class="req">*</span></label><input class="fc" type="tel" placeholder="+1 (555) 000-0000"></div>
+        <div style="display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:4px;">
+          <input type="checkbox" id="signup" style="width:13px; height:13px;">
+          <label for="signup" style="cursor:pointer; color:#b9a0aa;">Sign me up for exclusive offers &amp; new arrivals</label>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn-next full" onclick="goTo(2)">Continue to Shipping &rarr;</button>
+        </div>
+      </div>
+
+      <!-- Panel 2: Shipping -->
+      <div class="panel" id="panel-2">
+        <p class="panel-title">Shipping address</p>
+        <p class="panel-sub">Where should we send your order?</p>
+
+        <div class="mb14">
+          <label class="lbl">Country / Region <span class="req">*</span></label>
+          <select class="fc fc-sel">
+            <option value="" disabled selected>Select a country / region…</option>
+            <option>United States (US)</option><option>Canada</option><option>United Kingdom</option><option>Australia</option>
+          </select>
+        </div>
+        <div class="mb14">
+          <label class="lbl">Street address <span class="req">*</span></label>
+          <input class="fc" type="text" placeholder="House number and street name" style="margin-bottom:8px;">
+          <input class="fc" type="text" placeholder="Apartment, suite, unit, etc. (optional)">
+        </div>
+        <div class="g3 mb14">
+          <div><label class="lbl">City <span class="req">*</span></label><input class="fc" type="text"></div>
+          <div><label class="lbl">State <span class="req">*</span></label>
+            <select class="fc fc-sel"><option value="" disabled selected>Select…</option><option>California</option><option>New York</option><option>Texas</option><option>Florida</option></select>
+          </div>
+          <div><label class="lbl">ZIP <span class="req">*</span></label><input class="fc" type="text" placeholder="10001"></div>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn-back" onclick="goTo(1)">&larr; Back</button>
+          <button class="btn-next" onclick="goTo(3)">Continue to Payment &rarr;</button>
+        </div>
+      </div>
+
+      <!-- Panel 3: Payment -->
+      <div class="panel" id="panel-3">
+        <p class="panel-title">Payment</p>
+        <p class="panel-sub">All transactions are secure and encrypted.</p>
+
+        <div id="pay-card" class="pay-option selected" onclick="selectPay('card')">
+          <input type="radio" name="pay" id="r-card" checked>
+          <label for="r-card" style="cursor:pointer; flex:1; color:#4a3f4a;">Debit / Card</label>
+          <div style="display:flex; gap:4px;">
+            <span class="card-logo" style="color:#1a1f71;">VISA</span>
+            <span class="card-logo" style="color:#eb001b;">MC</span>
+            <span class="card-logo" style="color:#2557d6;">AMEX</span>
+          </div>
+        </div>
+
+        <div id="card-fields">
+          <div class="mb14"><label class="lbl">Card number <span class="req">*</span></label><input class="fc" id="cardnum" type="text" placeholder="•••• •••• •••• ••••" maxlength="19"></div>
+          <div class="mb14"><label class="lbl">Name on card <span class="req">*</span></label><input class="fc" type="text"></div>
+          <div class="g2">
+            <div><label class="lbl">Expiry (MM/YY) <span class="req">*</span></label><input class="fc" id="expiry" type="text" placeholder="MM / YY" maxlength="7"></div>
+            <div><label class="lbl">CVV <span class="req">*</span></label><input class="fc" type="text" placeholder="•••" maxlength="4"></div>
+          </div>
+        </div>
+
+        <div id="pay-sezzle" class="pay-option" onclick="selectPay('sezzle')">
+          <input type="radio" name="pay" id="r-sezzle">
+          <label for="r-sezzle" style="cursor:pointer; flex:1; color:#4a3f4a;">Interest-free payments by</label>
+          <span style="background:#4caf50; color:#fff; border-radius:4px; font-size:10px; padding:2px 7px;">sezzle</span>
+        </div>
+
+        <div id="pay-netcents" class="pay-option" onclick="selectPay('netcents')">
+          <input type="radio" name="pay" id="r-netcents">
+          <label for="r-netcents" style="cursor:pointer; flex:1; color:#4a3f4a;">Crypto — POWERED BY netcents</label>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn-back" onclick="goTo(2)">&larr; Back</button>
+          <button class="btn-next" onclick="goTo(4)">Review order &rarr;</button>
+        </div>
+      </div>
+
+      <!-- Panel 4: Review -->
+      <div class="panel" id="panel-4">
+        <p class="panel-title">Review your order</p>
+        <p class="panel-sub">Almost there! Check your order before placing it.</p>
+
+        <div class="order-item">
+          <div>
+            <div style="font-weight:500; font-size:13px;">Rose Petal Body Mist × 2</div>
+            <div style="font-size:12px; color:#c9a8b4; margin-top:2px;">Cherry Blossom · 150ml</div>
+          </div>
+          <span style="color:#b87c8c; font-weight:500; white-space:nowrap;">$58.00</span>
+        </div>
+        <div class="order-item">
+          <div>
+            <div style="font-weight:500; font-size:13px;">Silk Face Serum × 1</div>
+            <div style="font-size:12px; color:#c9a8b4; margin-top:2px;">Rose Gold · 30ml</div>
+          </div>
+          <span style="color:#b87c8c; font-weight:500; white-space:nowrap;">$44.00</span>
+        </div>
+
+        <div style="margin-top: 12px;">
+          <div class="order-line"><span style="color:#b9a0aa;">Subtotal</span><span>$102.00</span></div>
+          <div class="order-line">
+            <span style="display:flex; align-items:center; gap:6px;">Coupon <span class="coupon-pill">BLOOM20</span></span>
+            <span style="color:#4caf50;">−$20.40</span>
+          </div>
+          <div class="order-line"><span style="color:#b9a0aa;">Shipping</span><span style="color:#4caf50;">Free</span></div>
+          <div class="order-line"><span style="color:#b9a0aa;">Tax</span><span>$0.00</span></div>
+          <div class="order-total"><span>Total</span><span>$81.60</span></div>
+        </div>
+
+        <hr class="divider">
+
+        <div style="display:flex; align-items:flex-start; gap:8px; font-size:12px; margin-bottom:4px;">
+          <input type="checkbox" id="agree" style="margin-top:2px; flex-shrink:0; width:13px; height:13px;">
+          <label for="agree" style="cursor:pointer; color:#b9a0aa; line-height:1.6;">
+            I have read and agree to the <a href="#" class="helper-link">privacy policy</a> and <a href="#" class="helper-link">terms and conditions</a> <span class="req">*</span>
+          </label>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn-back" onclick="goTo(3)">&larr; Back</button>
+          <button class="btn-next" onclick="placeOrder()">Place order &#10022;</button>
+        </div>
+        <p class="secure-note">&#128274; Secured with SSL encryption</p>
+      </div>
+
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  var currentStep = 1;
+  var totalSteps = 4;
+
+  var stepMap = { 1: 2, 2: 3, 3: 4, 4: 5 };
+  var progressMap = { 1: '25%', 2: '50%', 3: '75%', 4: '100%' };
+  var tabLabels = ['Contact', 'Shipping', 'Payment', 'Review'];
+
+  function goTo(step) {
+    document.getElementById('panel-' + currentStep).classList.remove('active');
+    currentStep = step;
+    document.getElementById('panel-' + currentStep).classList.add('active');
+
+    var tabs = document.querySelectorAll('.tab-btn');
+    tabs.forEach(function(t, i) {
+      t.classList.toggle('active', i === step - 1);
+    });
+
+    var siActive = stepMap[step];
+    for (var i = 2; i <= 5; i++) {
+      var si = document.getElementById('si-' + i);
+      si.classList.remove('active', 'done');
+      if (i < siActive) si.classList.add('done');
+      else if (i === siActive) si.classList.add('active');
+    }
+
+    document.getElementById('progress-fill').style.width = progressMap[step];
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function selectPay(type) {
+    ['card', 'sezzle', 'netcents'].forEach(function(t) {
+      document.getElementById('pay-' + t).classList.toggle('selected', t === type);
+      document.getElementById('r-' + t).checked = t === type;
+    });
+    document.getElementById('card-fields').style.display = type === 'card' ? 'block' : 'none';
+  }
+
+  document.getElementById('cardnum').addEventListener('input', function() {
+    var v = this.value.replace(/\D/g, '').substring(0, 16);
+    this.value = v.replace(/(.{4})/g, '$1 ').trim();
+  });
+
+  document.getElementById('expiry').addEventListener('input', function() {
+    var v = this.value.replace(/\D/g, '').substring(0, 4);
+    if (v.length >= 3) v = v.substring(0, 2) + ' / ' + v.substring(2);
+    this.value = v;
+  });
+
+  function placeOrder() {
+    if (!document.getElementById('agree').checked) {
+      alert('Please agree to the privacy policy and terms and conditions.');
+      return;
+    }
+    alert('Order placed successfully! Thank you for shopping with us ♡');
+  }
+</script>
+</body>
+</html>
